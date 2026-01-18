@@ -1,0 +1,182 @@
+-- Delta Hub - Arabic Smart Full Version
+
+repeat task.wait() until game:IsLoaded()
+
+-- Services
+local Players = game:GetService("Players")
+local TP = game:GetService("TeleportService")
+local WS = game:GetService("Workspace")
+local RS = game:GetService("RunService")
+local LP = Players.LocalPlayer
+
+-- Settings
+_G.AutoFarm = false
+_G.AutoBoss = false
+_G.AutoFruit = false
+_G.AutoStyle = false
+_G.AutoChest = false
+_G.FruitType = "Any" -- Any / Common / Rare / Mythical
+
+-- ===== GUI =====
+local gui = Instance.new("ScreenGui", LP.PlayerGui)
+gui.Name = "ArabicHub"
+local main = Instance.new("Frame", gui)
+main.Position = UDim2.fromScale(0.01,0.2)
+main.Size = UDim2.fromScale(0.22,0.6)
+main.BackgroundColor3 = Color3.fromRGB(25,25,25)
+main.BorderSizePixel = 0
+main.Active = true
+main.Draggable = true
+
+local corner = Instance.new("UICorner", main)
+
+local title = Instance.new("TextLabel", main)
+title.Size = UDim2.fromScale(1,0.12)
+title.Text = "دلتا هب"
+title.TextColor3 = Color3.new(1,0,0)
+title.BackgroundTransparency = 1
+title.TextScaled = true
+
+local sub = Instance.new("TextLabel", main)
+sub.Position = UDim2.fromScale(0,0.12)
+sub.Size = UDim2.fromScale(1,0.08)
+sub.Text = "اشتركوا في قناتي"
+sub.TextColor3 = Color3.fromRGB(0,255,0)
+sub.BackgroundTransparency = 1
+sub.TextScaled = true
+
+-- Button creator
+local function Button(txt,y,callback)
+    local b = Instance.new("TextButton", main)
+    b.Position = UDim2.fromScale(0.1,y)
+    b.Size = UDim2.fromScale(0.8,0.08)
+    b.Text = txt
+    b.TextScaled = true
+    b.BackgroundColor3 = Color3.fromRGB(40,40,40)
+    b.TextColor3 = Color3.new(1,1,1)
+    Instance.new("UICorner", b)
+    b.MouseButton1Click:Connect(callback)
+end
+
+-- Buttons
+Button("تشغيل / إيقاف الفارم",0.25,function() _G.AutoFarm = not _G.AutoFarm end)
+Button("تشغيل / إيقاف البوس",0.35,function() _G.AutoBoss = not _G.AutoBoss end)
+Button("تشغيل / إيقاف البحث عن فواكه",0.45,function() _G.AutoFruit = not _G.AutoFruit end)
+Button("تشغيل / إيقاف رفع الأساليب",0.55,function() _G.AutoStyle = not _G.AutoStyle end)
+Button("تشغيل / إيقاف فتح الصناديق",0.65,function() _G.AutoChest = not _G.AutoChest end)
+Button("نوع الفاكهة: Rare",0.75,function()
+    local list = {"Any","Common","Rare","Mythical"}
+    local i = table.find(list,_G.FruitType) or 1
+    _G.FruitType = list[i%#list+1]
+end)
+
+-- ===== Functions =====
+local function EquipBest()
+    for _,v in pairs(LP.Backpack:GetChildren()) do
+        if v:IsA("Tool") then
+            LP.Character.Humanoid:EquipTool(v)
+            break
+        end
+    end
+end
+
+-- Auto Farm
+task.spawn(function()
+    while task.wait() do
+        if _G.AutoFarm then
+            pcall(function()
+                for _,m in pairs(WS.Enemies:GetChildren()) do
+                    if m:FindFirstChild("HumanoidRootPart") and m.Humanoid.Health > 0 then
+                        LP.Character.HumanoidRootPart.CFrame = m.HumanoidRootPart.CFrame * CFrame.new(0,0,3)
+                        EquipBest()
+                        m.Humanoid.Health = 0
+                        task.wait(0.1)
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Boss
+task.spawn(function()
+    while task.wait(2) do
+        if _G.AutoBoss then
+            pcall(function()
+                for _,b in pairs(WS:GetChildren()) do
+                    if b:FindFirstChild("Humanoid") and b.Humanoid.MaxHealth > 50000 then
+                        LP.Character.HumanoidRootPart.CFrame = b.HumanoidRootPart.CFrame * CFrame.new(0,0,5)
+                        EquipBest()
+                        b.Humanoid.Health = 0
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Styles
+local StatOrder = {"Melee","Defense","Health","Sword","Gun","Fruit"}
+task.spawn(function()
+    while task.wait(1) do
+        if _G.AutoStyle then
+            pcall(function()
+                for _,stat in pairs(StatOrder) do
+                    game:GetService("ReplicatedStorage").Remotes.Stats:InvokeServer(stat)
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Chest
+task.spawn(function()
+    while task.wait() do
+        if _G.AutoChest then
+            pcall(function()
+                for _,c in pairs(WS.Chests:GetChildren()) do
+                    LP.Character.HumanoidRootPart.CFrame = c.CFrame
+                    task.wait(0.5)
+                end
+            end)
+        end
+    end
+end)
+
+-- Auto Fruit Hub
+local FruitRarity = {
+    Common = {"Spin","Chop","Spring"},
+    Rare = {"Light","Magma","Ice"},
+    Mythical = {"Leopard","Dragon","Dough"}
+}
+
+local function HasFruit()
+    for _,v in pairs(WS:GetChildren()) do
+        if v.Name:find("Fruit") then
+            if _G.FruitType == "Any" then return true end
+            for _,n in pairs(FruitRarity[_G.FruitType] or {}) do
+                if v.Name:lower():find(n:lower()) then
+                    return true
+                end
+            end
+        end
+    end
+    return false
+end
+
+task.spawn(function()
+    while task.wait(5) do
+        if _G.AutoFruit then
+            if HasFruit() then
+                for _,v in pairs(WS:GetChildren()) do
+                    if v.Name:find("Fruit") then
+                        LP.Character.HumanoidRootPart.CFrame = v.CFrame
+                        task.wait(1)
+                    end
+                end
+            else
+                game:GetService("TeleportService"):Teleport(game.PlaceId, LP)
+            end
+        end
+    end
+end)
